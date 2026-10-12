@@ -1,161 +1,151 @@
-# Current State and Testing (12 Oct 2026)
+# Current State and Testing — 12 Oct 2026
 
-**Start here.** This page records where the GymBeam app stands after the first real hardware test: what's in the code, what was tested on a real phone against the real Raspberry Pi, what's still missing, and how to pick up from here.
+**Start here.** Where this page and older pages disagree, this page is correct.
 
-Where older pages disagree with this one, this page is correct. The biggest change: **the Pi now runs a BLE (Bluetooth Low Energy) server**, so iPhones can reach a real unit too, not only a simulated one.
+## Status
 
-## Summary
-
-| | Status |
+| | |
 |---|---|
-| Android phone ↔ Raspberry Pi over BLE | ✅ **Working.** Tested on a Redmi Note 11 Pro 5G. |
-| App → Pi commands (time sync, start drill) | ✅ Received by the Pi. |
-| Pi → app status messages | ✅ Arriving every 2 s, but still a placeholder (see [What's missing](#whats-missing)). |
-| Drill results shown in the app | ❌ Not yet. Needs work on the Pi side. |
-| iOS build | ✅ Compiles in Expo's cloud (EAS). A real-iPhone install needs a paid Apple Developer account. |
-| Typecheck, lint, unit tests | ✅ All pass (84 tests in 13 suites). |
+| ✅ | Android phone ↔ Raspberry Pi connected over **BLE** (tested on a Redmi Note 11 Pro 5G) |
+| ✅ | App → Pi commands arrive (`Time`, `Drill`) |
+| ✅ | iOS app **compiles** in Expo's cloud (no Mac needed) |
+| ⏳ | iPhone install: needs an **Apple Developer account** ($99/yr), nothing else |
+| ❌ | Drill results: the Pi doesn't send them back yet |
 
-## What was tested, and how
+## Tested on a real phone
 
-### Setup
+| 1. Scan finds the unit | 2. Connected over BLE | 3. Home |
+|:---:|:---:|:---:|
+| <img src="https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/app-testing/android-ble-scan.png" width="240"> | <img src="https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/app-testing/android-ble-connected.png" width="240"> | <img src="https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/app-testing/android-home.png" width="240"> |
 
-- **Phone:** Redmi Note 11 Pro 5G (Android), connected to the Windows dev PC by USB.
-- **App:** a development build installed on the phone from the PC (`npx expo run:android`). It loads its JavaScript from the dev server on the PC over the USB cable (`adb reverse tcp:8081 tcp:8081`).
-- **Raspberry Pi:** Pi 4 (`raspberrypi4-1`) running the GymBeam BLE GATT server.
-- **Mock mode off:** `EXPO_PUBLIC_ENABLE_MOCK_DEVICE=false` in the local `.env`. With it on, the app only ever shows the simulated device.
+Pi log during the test:
 
-### Result
+```
+[BLE] Command received: '{"command":"Time","year":"2026","month":"10","date":"12","hour":"21","minutes":"8","second":"40"}'
+[BLE] Command received: '{"command":"Drill","name":"Custom drill","coordinateCount":4,"cordinates":[[-0.5,1],[2,2.5],[-1.5,4.5],[2,5]]}'
+```
 
-1. **The app found the Pi.** Connect GymBeam → Bluetooth listed it (`D8:3A:DD:4B:96:0A`) with the green GymBeam badge. On a phone already paired with the Pi, the card first shows the Classic name **Gym_beam**, then switches to **GymBeam** once the BLE advert arrives. Either one connects over BLE.
-2. **It connected over BLE.** The app showed **Connected — "Your GymBeam is ready."**
-3. **The Pi received the app's commands.** From the Pi's log:
-   ```
-   [BLE] Command received: '{"command":"Time","year":"2026","month":"10","date":"12","hour":"21","minutes":"8","second":"40"}'
-   [BLE] Command received: '{"command":"Drill","name":"Custom drill","coordinateCount":4,"cordinates":[[-0.5,1],[2,2.5],[-1.5,4.5],[2,5]]}'
-   ```
-4. **The app received the Pi's status messages** every 2 seconds. They're still placeholders, so the app logs them as "unrecognized message".
+## How it fits together
 
-<p>
-<img src="https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/app-testing/android-ble-scan.png" width="260" alt="Scan finds the GymBeam unit">
-&nbsp;
-<img src="https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/app-testing/android-ble-connected.png" width="260" alt="Connected to the real GymBeam over BLE">
-&nbsp;
-<img src="https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/app-testing/android-home.png" width="260" alt="Home screen">
-</p>
+```mermaid
+flowchart LR
+    subgraph Phone["📱 GymBeam app (Android + iOS, one codebase)"]
+        UI[Screens] --> T[BleTransport]
+    end
+    subgraph Pi["Raspberry Pi 4"]
+        G["gatt_server.py<br/>(gatt-server.service)"]
+        C[("/tmp/gymbeam_command.txt")]
+        S[("/tmp/gymbeam_status.json")]
+        D["Detection / laser program<br/>❌ not connected yet"]
+        G -- writes --> C
+        S -- read every 2 s --> G
+        C -.-> D
+        D -.-> S
+    end
+    T <== "Bluetooth Low Energy" ==> G
+```
 
-*Left to right: the scan finding the real unit (shown under its Classic name **Gym_beam**, with the GymBeam badge), connected over BLE after tapping Connect, and the cleaned-up Home screen. Screenshots from the Redmi Note 11 Pro 5G, taken with the rebuilt app. The grey gear button is Expo's developer menu, which appears only in development builds.*
+## BLE connection
 
-### Problems found during testing (all fixed)
+```mermaid
+sequenceDiagram
+    participant A as App
+    participant P as Pi (gatt_server.py)
+    A->>P: Scan: finds name "GymBeam"
+    A->>P: Connect + discover service ad1fbe54…
+    A->>P: Subscribe to Status (notify)
+    A->>P: Write {"command":"Time",…}
+    Note over A: Shows "Connected"
+    loop every 2 s
+        P-->>A: Status JSON (placeholder today)
+    end
+    A->>P: Write {"command":"Drill",…}
+    P--xA: Drill_result ❌ not sent yet
+```
 
-| Problem | Cause | Fix |
+| | UUID | Flags |
 |---|---|---|
-| Only the simulated device ever appeared | Mock mode was on in `.env` | Set `EXPO_PUBLIC_ENABLE_MOCK_DEVICE=false` (local setting, not committed) |
-| Tapping the unit failed with "Couldn't connect to Gym_beam" | A paired Pi appears first under its Bluetooth Classic name (`Gym_beam`), before its BLE advert arrives. Tapping it then tried Classic, but the Pi runs no Classic server. | The app now tries BLE first for any GymBeam unit, and falls back to Classic only if BLE fails (commit `a653a65`). **Re-tested:** tapping the **Gym_beam** card now connects over BLE (screenshots above). |
-| Android build failed on Windows: `ninja: build.ninja still dirty after 100 tries` | The build tool bundled with CMake 3.22.1 can't handle the project's long folder path | On the dev PC: installed CMake 3.31.6 into the Android SDK, plus a Gradle init script (`~/.gradle/init.d/android-cmake-version.gradle`) that selects it. This is machine-only; nothing in the repo changed. |
-| App seemed to hang on the splash screen | It was sent to the background (by opening Settings) before drawing its first screen | Restart the app. Not a code bug. |
+| Service (advertised as **GymBeam**) | `ad1fbe54-5c04-425b-a9d3-22fd2b909804` | |
+| Status | `cb11e114-b72d-4fcb-8f79-40d365427d1d` | read, notify |
+| Command | `6b6a6d91-daa6-4b0f-9b18-47a700a2ef2a` | write |
 
-## What's in the code
+## What the Pi still needs to do
 
-One React Native / Expo codebase (SDK 57, TypeScript strict, Expo Router) for Android and iOS.
+The app already sends these and waits for the replies. Field spellings match the original Pi firmware; keep them exactly.
 
-### Screens
+| App → Pi | JSON |
+|---|---|
+| Time (on connect) | `{"command":"Time","year":"2026","month":"10","date":"12","hour":"21","minutes":"8","second":"40"}` |
+| Start drill | `{"command":"Drill","name":"…","coordinateCount":4,"cordinates":[[x,y],…]}` |
+| Preview drill | same, with `"command":"Drill_preview"` |
+| Stop drill | `{"command":"Drill_Stop"}` |
 
-| Screen | Route | Purpose |
+| Pi → App | JSON | When |
 |---|---|---|
-| Login / Register / Forgot password | `(auth)/*` | On-device accounts (no backend), with password-reset codes by email |
-| Home | `(tabs)/index` | Welcome, device status, **Start a drill**, **Drill history** |
-| Drill | `(tabs)/drill` | Build a drill by placing targets on a grid, then send it to the unit |
-| History | `(tabs)/history` | Past drills (last 30 days), stored on the phone |
-| Drill detail | `runs/[id]` | Map of targets, per-target times, speed stats for one recorded drill |
-| Profile | `(tabs)/profile` | Account, devices, history, sign out |
-| Devices | `(tabs)/devices` | The connected unit and its status (hidden from the tab bar, linked from Home and Profile) |
-| Connect GymBeam | `devices/connect` | **Bluetooth** (scan and connect), **Wi-Fi**, **Hotspot** tabs. Opens on Bluetooth on both platforms. |
-| Paired devices | `devices/pair` | Android only: pick a Bluetooth Classic unit from the phone's paired list |
+| Device info | `{"type":"device_info","device_id":"…","device_name":"…","device_type":"…","mac_addr":"…","device_manufature":"…"}` | Reply to `Time` |
+| System info | `{"type":"system_info","cpuUsage":12.5,"memoryUsage":40,"diskUsage":55,"temperature":48.2,"uptime":3600}` | Periodically |
+| Drill result | `{"type":"Drill_result","name":"…","coordinateCount":4,"point1":1.23,"point2":0.98,…}` | After each lap, until `Drill_Stop` |
 
-### How the app talks to the unit
+## iOS: what's needed
 
-All connection types implement one `DeviceTransport` interface (`src/services/device-transport/`), so the screens don't care which is in use. `createDeviceTransport.ts` picks one:
+```mermaid
+flowchart LR
+    A["Code<br/>✅ ready"] --> B["Expo cloud build (EAS)<br/>✅ compiles — no Mac"]
+    B --> C{"Apple Developer<br/>account"}
+    C -- "✅ have it" --> D["Signed app installed<br/>on iPhone via QR code"]
+    C -- "❌ missing (today)" --> E["Can't install on<br/>a real iPhone"]
+    D --> F["Connect to Pi over BLE<br/>(same code as Android)"]
+```
 
-| Transport | Used when | Android | iOS | Works with the current Pi? |
-|---|---|---|---|---|
-| `MockDeviceTransport` | Mock mode is on (`.env`) | ✅ | ✅ | n/a, simulated |
-| **`BleTransport`** | The unit was found by BLE scan | ✅ | ✅ | ✅ **Tested** |
-| `BluetoothClassicTransport` | Older firmware with a Classic (SPP) server | ✅ | ❌ Apple doesn't allow it | ❌ The Pi runs no Classic server |
-| `WifiTransport` | User enters the unit's address (WebSocket) | ✅ | ✅ | ❌ The Pi runs no WebSocket server yet |
+- **Proven:** a full iOS build of this app completed in Expo's cloud in about 8 minutes, from a Windows PC.
+- **Only missing piece:** an Apple Developer account. Apple requires it to sign apps for a real iPhone. No Mac is needed.
+- **TestFlight** uses the same account.
 
-**How the BLE scan recognises a GymBeam:** a Bluetooth name matching `gym beam`, `gym_beam` or `gym-beam` (any capitalisation). On connect, the app picks the first custom GATT service that has one writable and one notifying characteristic, then sends JSON commands as text over it.
+With the account, from the Windows PC:
 
-### The Pi side, as tested
+```bash
+npx eas-cli@latest device:create     # register the iPhone (open the link on the phone)
+npm run build:dev:device             # cloud build; sign in to Apple when asked
+npx expo start --dev-client          # iPhone and PC on the same Wi-Fi
+```
 
-Service `gatt-server.service` runs `/home/thilina/aeonix/Lidar_Laser_prod/BLE/gatt_server.py`:
+On the iPhone, after installing: **Settings → Privacy & Security → Developer Mode → On**.
 
-| | UUID | Flags | Behaviour |
-|---|---|---|---|
-| Service | `ad1fbe54-5c04-425b-a9d3-22fd2b909804` | | Advertised with local name **GymBeam** |
-| Status | `cb11e114-b72d-4fcb-8f79-40d365427d1d` | read, notify | Sends the JSON in `/tmp/gymbeam_status.json` every 2 s, or a placeholder if the file doesn't exist |
-| Command | `6b6a6d91-daa6-4b0f-9b18-47a700a2ef2a` | write | Appends each command to `/tmp/gymbeam_command.txt` |
+## Connection types in the app
 
-### Cleanup done in this round
+| Type | Android | iOS | Works with the Pi today |
+|---|:---:|:---:|:---:|
+| **BLE** | ✅ | ✅ | ✅ tested |
+| Bluetooth Classic | ✅ | ❌ Apple blocks it | ❌ Pi has no Classic server |
+| Wi-Fi (WebSocket) | ✅ | ✅ | ❌ Pi has no WebSocket server |
+| Simulated (mock) | ✅ | ✅ | n/a |
 
-- **Removed:** placeholder screens that showed only made-up data:
-  - the Home "Last session" card, marked *Sample data*
-  - the "Multi Point Run" screen
-  - a developer "demo drill" screen that Home's **Start session** button opened
+## Changes in this round
 
-  Home now opens the real Drill tab. Real results are in History. (Commit `39751c5`.)
-- **Removed:** unused native libraries `expo-application`, `expo-device` and `expo-network`, and an unused `ErrorState` component. This makes the native build on both platforms smaller.
-- **Added:** `expo-dev-client`. Development builds need it, and an iPhone uses it to load the app from the dev server over Wi-Fi (`5579d1c`).
-- **Changed:** iPhones now open the connect screen on Bluetooth instead of Wi-Fi (`0ac1702`).
+| Commit | Change |
+|---|---|
+| `a653a65` | Tapping a GymBeam unit always tries BLE first (the Classic-name card **Gym_beam** used to fail) |
+| `5579d1c` | Added `expo-dev-client`, needed for iPhone development builds |
+| `0ac1702` | iPhones open the connect screen on Bluetooth |
+| `39751c5` | Removed screens that showed made-up sample data, plus 3 unused native libraries |
 
-## What's missing
+## Run it on Android (Windows PC)
 
-1. **Drill results from the Pi (blocks the full drill loop).** The Pi's BLE server stores commands in a file and sends a placeholder status. Nothing on the Pi yet reads the commands, runs the laser, or reports results. The detection program on the Pi needs to read `/tmp/gymbeam_command.txt`, act on each command, and send the replies below. It can write them to `/tmp/gymbeam_status.json` or send them directly.
+| Step | Detail |
+|---|---|
+| Phone | Developer options → **USB debugging** + **Install via USB** (Xiaomi). Plug in, tap **Allow**. |
+| PC, once | `JAVA_HOME` = `C:\Program Files\Android Studio\jbr` |
+| Real unit, not mock | `.env` → `EXPO_PUBLIC_ENABLE_MOCK_DEVICE=false` |
+| Build and install | `npx expo run:android` (only after native changes) |
+| Daily | `npx expo start --dev-client`, then `adb reverse tcp:8081 tcp:8081` |
+| In the app | **Connect GymBeam → Bluetooth → GymBeam → Connect** (Bluetooth **and** Location on) |
 
-   **Commands the app sends to the Pi:**
+If the Windows build fails with `build.ninja still dirty after 100 tries`, install CMake 3.31.6 into the Android SDK (long-path problem with the default 3.22.1).
 
-   | Command | JSON |
-   |---|---|
-   | Time (sent on connect) | `{"command":"Time","year":"2026","month":"10","date":"12","hour":"21","minutes":"8","second":"40"}` |
-   | Start drill | `{"command":"Drill","name":"…","coordinateCount":4,"cordinates":[[x,y],…]}` |
-   | Preview drill | same as Start drill, with `"command":"Drill_preview"` |
-   | Stop drill | `{"command":"Drill_Stop"}` |
+## Pi access
 
-   **Replies the app expects from the Pi** (as defined in `src/services/device-transport/piProtocol.ts`):
-
-   | Message | JSON | When |
-   |---|---|---|
-   | Device info | `{"type":"device_info","device_id":"…","device_name":"…","device_type":"…","mac_addr":"…","device_manufature":"…"}` | Reply to `Time` |
-   | System info | `{"type":"system_info","cpuUsage":12.5,"memoryUsage":40,"diskUsage":55,"temperature":48.2,"uptime":3600}` | Periodically (health metrics) |
-   | Drill result | `{"type":"Drill_result","name":"…","coordinateCount":4,"point1":1.23,"point2":0.98,…}` | After each lap of the drill, until `Drill_Stop` |
-
-   The misspellings `cordinates` and `device_manufature`, and the capital D in `Drill_result`, are deliberate: they match the original Pi firmware's field names.
-2. **Testing on a real iPhone.** The app compiles for iOS in Expo's cloud (a simulator build finished in about 8 minutes, with no Mac needed). Installing on a real iPhone needs a **paid Apple Developer account** for code signing. No Mac is needed. Steps are below.
-3. **Wi-Fi connection** (optional): needs a WebSocket server on the Pi.
-
-## How to pick up from here
-
-### Android (works today, from Windows)
-
-1. Phone: turn on Developer options, then **USB debugging** and **Install via USB** (Xiaomi). Plug in and tap **Allow**.
-2. PC (one time): set `JAVA_HOME` to Android Studio's bundled Java (`C:\Program Files\Android Studio\jbr`).
-3. In `.env`, set `EXPO_PUBLIC_ENABLE_MOCK_DEVICE=false` to use the real unit.
-4. Build and install: `npx expo run:android`. Repeat only after native changes.
-5. Day to day: `npx expo start --dev-client`, then `adb reverse tcp:8081 tcp:8081`, then open GymBeam on the phone. Code changes reload instantly.
-6. In the app: **Connect GymBeam → Bluetooth → GymBeam → Connect**. Bluetooth **and** Location must be on.
-
-### iOS (once there's an Apple Developer account)
-
-All from Windows, no Mac:
-
-1. `npx eas-cli@latest device:create`, then open the link on the iPhone to register it.
-2. `npm run build:dev:device`. Sign in to Apple when prompted; EAS creates the certificates.
-3. Install from the QR code, then turn on **Settings → Privacy & Security → Developer Mode**.
-4. `npx expo start --dev-client` with the iPhone on the **same Wi-Fi** as the PC. If that's blocked, use `--tunnel`.
-
-If the bundle ID `com.gymbeam.trainer` is already taken in Apple's portal, change it in `app.json`.
-
-### Raspberry Pi
-
-- SSH: host alias `pi-remote` in the dev PC's `~/.ssh/config` (LAN address was `192.168.0.113`; it can change).
-- BLE server: `systemctl status gatt-server`, logs with `journalctl -u gatt-server -f`.
-- Bluetooth name: `Gym-Beam` (Classic) / advertised as `GymBeam` (BLE).
+| | |
+|---|---|
+| SSH | `pi-remote` alias on the dev PC; LAN address changes (was `192.168.0.113`) |
+| BLE service | `systemctl status gatt-server` · logs: `journalctl -u gatt-server -f` |
+| Script | `/home/thilina/aeonix/Lidar_Laser_prod/BLE/gatt_server.py` |
