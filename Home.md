@@ -10,6 +10,7 @@ This phase of the project is **device ↔ app only — there is no backend**. Th
 
 ## Pages
 
+- **[Current State and Testing](Current-State-and-Testing)** — **start here**: what's in the code, the real BLE test against the Pi (with screenshots), what's missing, and how to pick up
 - **[Architecture](Architecture)** — system diagram, key decisions, why things are built the way they are
 - **[Device Integration](Device-Integration)** — the Raspberry Pi's actual Bluetooth protocol, and how the app talks to it
 - **[Backend Status](Backend-Status)** — why there's no backend right now, what happened to the old one, and the contract sketched out for whenever that phase starts

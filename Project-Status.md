@@ -1,5 +1,7 @@
 # Project Status
 
+> **Update 12 Oct 2026:** parts of this page are out of date. The Pi now runs a BLE (Bluetooth Low Energy) server, the app has connected to it over BLE from a real Android phone, and iPhones can use the same BLE connection. See **[Current State and Testing](Current-State-and-Testing)**, which is the up-to-date page.
+
 Last updated: 2026-10-02. For the most current detail, check `docs/mobile-build-progress.md` in the repo — this page is a snapshot for anyone browsing the wiki, the repo doc is the living version.
 
 ## Built and verified

@@ -1,5 +1,7 @@
 # Architecture
 
+> **Update 12 Oct 2026:** parts of this page are out of date. The Pi now runs a BLE (Bluetooth Low Energy) server, the app has connected to it over BLE from a real Android phone, and iPhones can use the same BLE connection. See **[Current State and Testing](Current-State-and-Testing)**, which is the up-to-date page.
+
 ## What exists elsewhere, and what this app is
 
 This app was built **from scratch** — no code or UI was ported from an earlier Flutter app that previously served this product. It does, however, have to interoperate with real hardware that already exists: a Raspberry Pi running Python firmware (`GymBeamDevice`) that drives a laser, servos, and a camera for reaction-training drills.

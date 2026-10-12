@@ -1,5 +1,7 @@
 # Device Integration
 
+> **Update 12 Oct 2026:** parts of this page are out of date. The Pi now runs a BLE (Bluetooth Low Energy) server, the app has connected to it over BLE from a real Android phone, and iPhones can use the same BLE connection. See **[Current State and Testing](Current-State-and-Testing)**, which is the up-to-date page.
+
 ## Status
 
 The real Android transport is implemented and passes every check that doesn't require physical hardware (type checking, linting, unit tests, bundling). It has **not yet been run against a real Pi** — that needs a physical Android phone and a cloud-built development client, which is the next concrete step for this project.
