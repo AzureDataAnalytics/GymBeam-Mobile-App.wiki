@@ -15,6 +15,7 @@ This phase of the project is **device ↔ app only — there is no backend**. Th
 - **[Backend Status](Backend-Status)** — why there's no backend right now, what happened to the old one, and the contract sketched out for whenever that phase starts
 - **[Codebase Guide](Codebase-Guide)** — folder structure, design system, state management, testing approach
 - **[Project Status](Project-Status)** — what's built, what's verified, what's next
+- **[Hardware: Top Arm V2.1](Hardware-Top-Arm-V2.1)** — CAD files (STEP/STL), outside and inside dimension drawings, and how to regenerate them
 
 ## TL;DR
 

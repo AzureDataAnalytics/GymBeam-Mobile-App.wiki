@@ -6,3 +6,4 @@
 - [Backend Status](Backend-Status)
 - [Codebase Guide](Codebase-Guide)
 - [Project Status](Project-Status)
+- [Hardware: Top Arm V2.1](Hardware-Top-Arm-V2.1)
