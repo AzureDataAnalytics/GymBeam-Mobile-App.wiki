@@ -10,8 +10,8 @@ All files live in the main repo under [`hardware/top-arm/`](https://github.com/A
 |---|---|
 | [`cad/gymbeam-top-arm-v2.1.step`](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/blob/main/hardware/top-arm/cad/gymbeam-top-arm-v2.1.step) | **Source model.** Exact solid geometry. Edit this one. |
 | [`cad/gymbeam-top-arm-v2.1.stl`](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/blob/main/hardware/top-arm/cad/gymbeam-top-arm-v2.1.stl) | Triangle mesh for 3D printing. Regenerate it from the STEP after any change; don't edit it directly. |
-| [`drawings/…-outside-dimensions.pdf`](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/blob/main/hardware/top-arm/drawings/gymbeam-top-arm-v2.1-outside-dimensions.pdf) | Top, front, side and 3D views with overall sizes, plus a table of all 32 holes and round features (page 2). |
-| [`drawings/…-inside-dimensions.pdf`](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/blob/main/hardware/top-arm/drawings/gymbeam-top-arm-v2.1-inside-dimensions.pdf) | Six section cuts (A-A to F-F) showing inside openings, pockets, cavity sizes and wall thicknesses. |
+| [`drawings/…-outside-dimensions.pdf`](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/top-arm/gymbeam-top-arm-v2.1-outside-dimensions.pdf) | Top, front, side and 3D views with overall sizes, plus a table of all 32 holes and round features (page 2). |
+| [`drawings/…-inside-dimensions.pdf`](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/top-arm/gymbeam-top-arm-v2.1-inside-dimensions.pdf) | Six section cuts (A-A to F-F) showing inside openings, pockets, cavity sizes and wall thicknesses. |
 | `drawings/*.png` | Image versions of the drawing sheets, for quick viewing on a phone. |
 | `drawings/*.txt` | Every measured value as plain text. |
 | `scripts/*.py` | FreeCAD scripts that generate the drawings from the STEP (see [Software used](#software-used-freecad)). |
@@ -25,7 +25,7 @@ The model has **two separate solids** with about **0.5 mm clearance** between th
 
 All positions are in mm, measured from the model's minimum corner (0, 0, 0).
 
-![Outside dimensions](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/blob/main/hardware/top-arm/drawings/gymbeam-top-arm-v2.1-outside-dimensions.png?raw=true)
+![Outside dimensions](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/top-arm/gymbeam-top-arm-v2.1-outside-dimensions.png)
 
 ## Outside dimensions (mm)
 
@@ -39,7 +39,7 @@ At 100% infill in PLA, the whole model weighs about 47 g.
 
 ## Inside dimensions (mm)
 
-![Inside dimensions, sheet 1](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/blob/main/hardware/top-arm/drawings/gymbeam-top-arm-v2.1-inside-dimensions-sheet-1.png?raw=true)
+![Inside dimensions, sheet 1](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/top-arm/gymbeam-top-arm-v2.1-inside-dimensions-sheet-1.png)
 
 | Feature | Size |
 |---|---|
@@ -52,7 +52,7 @@ At 100% infill in PLA, the whole model weighs about 47 g.
 | Pocket under the small window | **35.75 × 37.01** |
 | Clear width just under the top plate | **33.25** |
 
-![Inside dimensions, sheet 2](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/blob/main/hardware/top-arm/drawings/gymbeam-top-arm-v2.1-inside-dimensions-sheet-2.png?raw=true)
+![Inside dimensions, sheet 2](https://github.com/AzureDataAnalytics/GymBeam-Mobile-App/wiki/images/top-arm/gymbeam-top-arm-v2.1-inside-dimensions-sheet-2.png)
 
 ### Wall thicknesses
 
